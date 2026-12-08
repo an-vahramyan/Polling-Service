@@ -13,21 +13,53 @@ datasource db {
 }
 
 model Poll {
-  id            String    @id @default(uuid())
-  question      String
-  allowMultiple Boolean   @default(false)
-  closesAt      DateTime?
-  createdBy     String
-  closedAt      DateTime?
-  createdAt     DateTime  @default(now())
+  id                     String    @id @default(uuid())
+  question               String
+  allowMultiple          Boolean   @default(false)
+  // Stretch goal: results are hidden until the poll is closed.
+  hideResultsUntilClosed Boolean   @default(false)
+  closesAt               DateTime?
+  createdBy              String
+  closedAt               DateTime?
+  createdAt              DateTime  @default(now())
 
   options Option[]
+  votes   Vote[]
 }
 
 model Option {
   id     String @id @default(uuid())
-  text   String
-  pollId String
+  text     String
+  position Int    @default(0)
+  pollId   String
 
-  poll Poll @relation(fields: [pollId], references: [id])
+  poll        Poll         @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  voteOptions VoteOption[]
+
+  @@unique([pollId, text])
+}
+
+// One vote per voter per poll; the chosen options live in VoteOption.
+model Vote {
+  id        String   @id @default(uuid())
+  pollId    String
+  voterId   String
+  votedAt   DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  poll    Poll         @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  options VoteOption[]
+
+  @@unique([pollId, voterId])
+}
+
+model VoteOption {
+  voteId   String
+  optionId String
+
+  vote   Vote   @relation(fields: [voteId], references: [id], onDelete: Cascade)
+  option Option @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  @@id([voteId, optionId])
+  @@index([optionId])
 }
